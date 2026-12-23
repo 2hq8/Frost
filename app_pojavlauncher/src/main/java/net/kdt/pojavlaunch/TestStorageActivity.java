@@ -66,6 +66,11 @@ public class TestStorageActivity extends Activity {
         AsyncAssetManager.unpackComponents(this);
         AsyncAssetManager.unpackSingleFiles(this);
 
+        if (MigrationActivity.shouldOffer(this)) {
+            startActivity(new Intent(this, MigrationActivity.class));
+            finish();
+            return;
+        }
         Intent intent =  new Intent(this, LauncherActivity.class);
         startActivity(intent);
         finish();

@@ -26,6 +26,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <meta-data android:name="android.game_mode_config"
         android:resource="@xml/game_mode_config" />
+    <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"/>
     <application
         android:name=".PojavApplication"
         android:allowBackup="true"
@@ -135,6 +136,7 @@
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="This application is intended to run a 3rd-party piece of software which cannot be managed using the activity's saved instance state. This service is used for background persistence of this piece of software."/>
         </service>
+        <activity android:name=".MigrationActivity" android:exported="false"/>
     </application>
     <queries>
         <package android:name="net.kdt.pojavlaunch.ffmpeg"/>
