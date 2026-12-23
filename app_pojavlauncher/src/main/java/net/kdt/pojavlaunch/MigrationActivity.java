@@ -242,3 +242,13 @@ public class MigrationActivity extends Activity {
                 int n;
                 while ((n = in.read(buf)) != -1) {
                     out.write(buf, 0, n);
+                }
+            }
+        }
+        copiedCount++;
+        if (copiedCount % 25 == 0) {
+            final int now = copiedCount;
+            runOnUiThread(() -> status.setText("Copied " + now + " files..."));
+        }
+    }
+}
