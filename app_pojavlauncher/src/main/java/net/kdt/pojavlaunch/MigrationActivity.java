@@ -46,7 +46,7 @@ public class MigrationActivity extends Activity {
     private volatile boolean copying;
     private volatile int copiedCount;
 
-    static List<String> detect(Context ctx) {
+    static List<String> detectOld(Context ctx) {
         List<String> found = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
         for (String[] l : LAUNCHERS) {
@@ -54,6 +54,24 @@ public class MigrationActivity extends Activity {
                 pm.getPackageInfo(l[0], 0);
                 found.add(l[1]);
             } catch (PackageManager.NameNotFoundException ignored) {
+            }
+        }
+        return found;
+    }
+
+    static List<String> detect(Context ctx) {
+        String[] keys = {"copper", "pojav", "mojo", "amethyst", "zalith"};
+        List<String> found = new ArrayList<>();
+        PackageManager pm = ctx.getPackageManager();
+        for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            if (ai.packageName.startsWith("com.frost.launcher")) continue;
+            String label = String.valueOf(pm.getApplicationLabel(ai));
+            String hay = (ai.packageName + " " + label).toLowerCase();
+            for (String k : keys) {
+                if (hay.contains(k)) {
+                    found.add(label);
+                    break;
+                }
             }
         }
         return found;
