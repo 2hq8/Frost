@@ -60,7 +60,7 @@ public class MigrationActivity extends Activity {
     }
 
     static List<String> detect(Context ctx) {
-        String[] keys = {"copper", "pojav", "mojo", "amethyst", "zalith"};
+        String[] keys = {"copper", "pojav", "mojo", "mjlaunch", "amethyst", "zalith"};
         List<String> found = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
         for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
