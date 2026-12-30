@@ -4,17 +4,28 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
 import android.database.Cursor;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.DocumentsContract;
 import android.text.TextUtils;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+
+import androidx.core.content.res.ResourcesCompat;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -27,16 +38,6 @@ public class MigrationActivity extends Activity {
     private static final int REQUEST_PICK = 4242;
     private static final String PREFS = "frost_migration";
     private static final String KEY_DONE = "done";
-
-    private static final String[][] LAUNCHERS = {
-        {"com.maxjubayeryt.copper", "Copper Launcher"},
-        {"com.maxjubayeryt.copper.debug", "Copper Launcher (debug)"},
-        {"net.kdt.pojavlaunch", "PojavLauncher"},
-        {"net.kdt.pojavlaunch.debug", "PojavLauncher (debug)"},
-        {"git.artdeell.mojo", "Mojo Launcher"},
-        {"org.angelauramc.amethyst", "Amethyst"},
-        {"com.movtery.zalithlauncher", "Zalith Launcher"},
-    };
     private static final String[] DIRS = {"saves", "mods", "resourcepacks", "shaderpacks", "config", "screenshots"};
     private static final String[] FILES = {"options.txt", "servers.dat"};
 
@@ -46,24 +47,11 @@ public class MigrationActivity extends Activity {
     private volatile boolean copying;
     private volatile int copiedCount;
 
-    static List<String> detectOld(Context ctx) {
-        List<String> found = new ArrayList<>();
-        PackageManager pm = ctx.getPackageManager();
-        for (String[] l : LAUNCHERS) {
-            try {
-                pm.getPackageInfo(l[0], 0);
-                found.add(l[1]);
-            } catch (PackageManager.NameNotFoundException ignored) {
-            }
-        }
-        return found;
-    }
-
     static List<String> detect(Context ctx) {
         String[] keys = {"copper", "pojav", "mojo", "mjlaunch", "amethyst", "zalith"};
         List<String> found = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
-        for (android.content.pm.ApplicationInfo ai : pm.getInstalledApplications(0)) {
+        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
             if (ai.packageName.startsWith("com.frost.launcher")) continue;
             String label = String.valueOf(pm.getApplicationLabel(ai));
             String hay = (ai.packageName + " " + label).toLowerCase();
@@ -82,47 +70,131 @@ public class MigrationActivity extends Activity {
         return !sp.getBoolean(KEY_DONE, false) && !detect(ctx).isEmpty();
     }
 
+    private Typeface loadFont(String name, int style) {
+        try {
+            int id = getResources().getIdentifier(name, "font", getPackageName());
+            if (id != 0) {
+                Typeface t = ResourcesCompat.getFont(this, id);
+                if (t != null) return t;
+            }
+        } catch (Exception ignored) {
+        }
+        return Typeface.create("sans-serif", style);
+    }
+
+    private GradientDrawable blob(int color, float cx, float cy, float radiusPx) {
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.RECTANGLE);
+        g.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        g.setGradientCenter(cx, cy);
+        g.setGradientRadius(radiusPx);
+        g.setColors(new int[]{color, color & 0x00FFFFFF});
+        return g;
+    }
+
+    private Button glassButton(String text, Typeface tf, boolean filled, float d) {
+        Button b = new Button(this);
+        b.setText(text);
+        b.setAllCaps(false);
+        b.setTypeface(tf);
+        b.setTextSize(17);
+        b.setStateListAnimator(null);
+        GradientDrawable shape = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                filled ? new int[]{0x66FFFFFF, 0x33FFFFFF} : new int[]{0x00000000, 0x00000000});
+        shape.setCornerRadius(28 * d);
+        if (filled) {
+            shape.setStroke((int) Math.max(1, d), 0x99FFFFFF);
+            b.setTextColor(0xFFFFFFFF);
+        } else {
+            b.setTextColor(0xB3FFFFFF);
+        }
+        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), shape, null));
+        return b;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setPadding(pad, pad, pad, pad);
-        root.setBackgroundColor(0xFF0F2540);
+        float d = getResources().getDisplayMetrics().density;
+        Typeface bold = loadFont("inter_bold", Typeface.BOLD);
+        Typeface regular = loadFont("inter_regular", Typeface.NORMAL);
+
+        GradientDrawable base = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xFF0B1E3A, 0xFF050B18});
+        LayerDrawable bg = new LayerDrawable(new Drawable[]{
+                base,
+                blob(0xAA38BDF8, 0.15f, 0.12f, 340 * d),
+                blob(0x88818CF8, 0.90f, 0.85f, 380 * d)});
+        FrameLayout root = new FrameLayout(this);
+        root.setBackground(bg);
+
+        int margin = (int) (24 * d);
+        int cardWidth = Math.min(getResources().getDisplayMetrics().widthPixels - 2 * margin, (int) (440 * d));
+
+        GradientDrawable cardBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0x40FFFFFF, 0x14FFFFFF});
+        cardBg.setCornerRadius(32 * d);
+        cardBg.setStroke((int) Math.max(1, d), 0x66FFFFFF);
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setGravity(Gravity.CENTER_HORIZONTAL);
+        card.setBackground(cardBg);
+        int cp = (int) (28 * d);
+        card.setPadding(cp, cp, cp, cp);
+
+        TextView label = new TextView(this);
+        label.setText("Frost has detected");
+        label.setTypeface(regular);
+        label.setTextSize(15);
+        label.setTextColor(0xCCFFFFFF);
+        label.setGravity(Gravity.CENTER);
+        card.addView(label);
 
         TextView title = new TextView(this);
-        title.setText("Frost has detected " + TextUtils.join(", ", detect(this)));
+        title.setText(TextUtils.join(", ", detect(this)));
+        title.setTypeface(bold);
+        title.setTextSize(24);
         title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        root.addView(title);
+        title.setPadding(0, (int) (6 * d), 0, (int) (14 * d));
+        card.addView(title);
 
         TextView body = new TextView(this);
-        body.setText("Bring your worlds, mods, resource packs, shaders and settings into Frost.\n\nOn the next screen, open the menu, pick that launcher's folder, then tap \"Use this folder\". Accounts are not copied, so you will sign in again.");
-        body.setTextColor(0xFFCFE6FA);
+        body.setText("Bring your worlds, mods, resource packs, shaders and settings into Frost.\n\nOn the next screen, pick that launcher's folder and tap \"Use this folder\". Accounts are not copied, so you will sign in again.");
+        body.setTypeface(regular);
+        body.setTextSize(15);
+        body.setTextColor(0xB3FFFFFF);
         body.setGravity(Gravity.CENTER);
-        body.setPadding(0, pad, 0, pad);
-        root.addView(body);
+        body.setPadding(0, 0, 0, (int) (22 * d));
+        card.addView(body);
 
         status = new TextView(this);
-        status.setTextColor(0xFFFFFFFF);
+        status.setTypeface(regular);
+        status.setTextSize(14);
+        status.setTextColor(0xFFD6EEFF);
         status.setGravity(Gravity.CENTER);
-        status.setPadding(0, 0, 0, pad);
-        root.addView(status);
+        card.addView(status);
 
-        importBtn = new Button(this);
-        importBtn.setText("Import my data");
+        importBtn = glassButton("Import my data", bold, true, d);
         importBtn.setOnClickListener(v -> startPick());
-        root.addView(importBtn);
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (56 * d));
+        ip.topMargin = (int) (8 * d);
+        card.addView(importBtn, ip);
 
-        skipBtn = new Button(this);
-        skipBtn.setText("Skip");
+        skipBtn = glassButton("Skip", regular, false, d);
         skipBtn.setOnClickListener(v -> finishMigration());
-        root.addView(skipBtn);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, (int) (52 * d));
+        sp.topMargin = (int) (6 * d);
+        card.addView(skipBtn, sp);
 
+        root.addView(card, new FrameLayout.LayoutParams(
+                cardWidth, FrameLayout.LayoutParams.WRAP_CONTENT, Gravity.CENTER));
         setContentView(root);
     }
 
@@ -177,9 +249,9 @@ public class MigrationActivity extends Activity {
                 String rootId = DocumentsContract.getTreeDocumentId(tree);
                 String mcId = findChild(tree, rootId, ".minecraft");
                 String srcId = mcId != null ? mcId : rootId;
-                for (String d : DIRS) {
-                    String id = findChild(tree, srcId, d);
-                    if (id != null) copyDir(tree, id, new File(dest, d));
+                for (String dir : DIRS) {
+                    String id = findChild(tree, srcId, dir);
+                    if (id != null) copyDir(tree, id, new File(dest, dir));
                 }
                 for (String f : FILES) {
                     String id = findChild(tree, srcId, f);
@@ -202,7 +274,7 @@ public class MigrationActivity extends Activity {
                     skipBtn.setEnabled(true);
                 } else {
                     status.setText("Done! Copied " + total + " files.");
-                    importBtn.setVisibility(android.view.View.GONE);
+                    importBtn.setVisibility(View.GONE);
                     skipBtn.setText("Continue");
                     skipBtn.setEnabled(true);
                 }
