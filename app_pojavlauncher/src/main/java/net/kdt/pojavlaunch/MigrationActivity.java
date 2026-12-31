@@ -110,6 +110,7 @@ public class MigrationActivity extends Activity {
             b.setTextColor(0xB3FFFFFF);
         }
         b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), shape, null));
+        Press.apply(b);
         return b;
     }
 
@@ -207,6 +208,7 @@ public class MigrationActivity extends Activity {
     private void finishMigration() {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_DONE, true).apply();
         startActivity(new Intent(this, LauncherActivity.class));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
 

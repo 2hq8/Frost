@@ -130,6 +130,7 @@ public class WelcomeActivity extends Activity {
         start.setStateListAnimator(null);
         start.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), pill, null));
         start.setOnClickListener(v -> finishWelcome());
+        Press.apply(start);
         card.addView(start, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, (int) (56 * d)));
 
@@ -144,6 +145,7 @@ public class WelcomeActivity extends Activity {
         getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_SEEN, true).apply();
         Class<?> next = MigrationActivity.shouldOffer(this) ? MigrationActivity.class : LauncherActivity.class;
         startActivity(new Intent(this, next));
+        overridePendingTransition(android.R.anim.fade_in, android.R.anim.fade_out);
         finish();
     }
 }
