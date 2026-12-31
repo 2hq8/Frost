@@ -47,7 +47,7 @@ public class MigrationActivity extends Activity {
     private volatile boolean copying;
     private volatile int copiedCount;
 
-    static List<String> detect(Context ctx) {
+    static List<String> detectSlow(Context ctx) {
         String[] keys = {"copper", "pojav", "mojo", "mjlaunch", "amethyst", "zalith"};
         List<String> found = new ArrayList<>();
         PackageManager pm = ctx.getPackageManager();
@@ -62,6 +62,27 @@ public class MigrationActivity extends Activity {
                 }
             }
         }
+        return found;
+    }
+
+    private static List<String> sDetected;
+
+    static synchronized List<String> detect(Context ctx) {
+        if (sDetected != null) return sDetected;
+        String[] keys = {"copper", "pojav", "mojo", "mjlaunch", "amethyst", "zalith"};
+        List<String> found = new ArrayList<>();
+        PackageManager pm = ctx.getPackageManager();
+        for (ApplicationInfo ai : pm.getInstalledApplications(0)) {
+            if (ai.packageName.startsWith("com.frost.launcher")) continue;
+            String pkg = ai.packageName.toLowerCase();
+            for (String k : keys) {
+                if (pkg.contains(k)) {
+                    found.add(String.valueOf(pm.getApplicationLabel(ai)));
+                    break;
+                }
+            }
+        }
+        sDetected = found;
         return found;
     }
 
@@ -109,7 +130,7 @@ public class MigrationActivity extends Activity {
         } else {
             b.setTextColor(0xB3FFFFFF);
         }
-        b.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), shape, null));
+        b.setBackground(shape);
         Press.apply(b);
         return b;
     }
@@ -275,7 +296,7 @@ public class MigrationActivity extends Activity {
                     importBtn.setEnabled(true);
                     skipBtn.setEnabled(true);
                 } else {
-                    status.setText("Done! Copied " + total + " files.");
+                    status.setText("Done! Copied " + total + " files." + (skippedCount > 0 ? " Skipped " + skippedCount + " (last: " + lastSkipped + ")." : ""));
                     importBtn.setVisibility(View.GONE);
                     skipBtn.setText("Continue");
                     skipBtn.setEnabled(true);
@@ -322,7 +343,20 @@ public class MigrationActivity extends Activity {
         }
     }
 
-    private void copyFile(Uri tree, String docId, File target) throws Exception {
+    private volatile int skippedCount;
+    private volatile String lastSkipped = "";
+
+    private void copyFile(Uri tree, String docId, File target) {
+        try {
+            copyFileRaw(tree, docId, target);
+        } catch (Exception e) {
+            skippedCount++;
+            lastSkipped = target.getName() + " (" + e.getClass().getSimpleName() + ")";
+            if (target.exists()) target.delete();
+        }
+    }
+
+    private void copyFileRaw(Uri tree, String docId, File target) throws Exception {
         if (target.exists()) return;
         File parent = target.getParentFile();
         if (parent != null) parent.mkdirs();

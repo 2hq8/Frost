@@ -1,7 +1,6 @@
 package net.kdt.pojavlaunch;
 
 import android.graphics.Outline;
-import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewOutlineProvider;
@@ -24,15 +23,14 @@ final class Press {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
                     view.animate().cancel();
-                    view.animate().scaleX(0.95f).scaleY(0.95f).setDuration(90)
+                    view.animate().scaleX(0.96f).scaleY(0.96f).alpha(0.7f).setDuration(70)
                             .setInterpolator(new DecelerateInterpolator()).start();
-                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY);
                     break;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
                     view.animate().cancel();
-                    view.animate().scaleX(1f).scaleY(1f).setDuration(260)
-                            .setInterpolator(new OvershootInterpolator(2.5f)).start();
+                    view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(220)
+                            .setInterpolator(new OvershootInterpolator(1.6f)).start();
                     break;
                 default:
                     break;

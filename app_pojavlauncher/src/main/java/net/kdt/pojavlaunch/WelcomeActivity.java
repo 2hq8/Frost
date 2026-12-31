@@ -128,7 +128,7 @@ public class WelcomeActivity extends Activity {
         start.setTextSize(17);
         start.setTextColor(0xFFFFFFFF);
         start.setStateListAnimator(null);
-        start.setBackground(new RippleDrawable(ColorStateList.valueOf(0x44FFFFFF), pill, null));
+        start.setBackground(pill);
         start.setOnClickListener(v -> finishWelcome());
         Press.apply(start);
         card.addView(start, new LinearLayout.LayoutParams(
