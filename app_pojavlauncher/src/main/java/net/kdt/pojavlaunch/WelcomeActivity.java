@@ -51,6 +51,7 @@ public class WelcomeActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF050B18));
         float d = getResources().getDisplayMetrics().density;
         Typeface bold = loadFont("inter_bold", Typeface.BOLD);
         Typeface regular = loadFont("inter_regular", Typeface.NORMAL);
@@ -128,7 +129,15 @@ public class WelcomeActivity extends Activity {
         start.setTextSize(17);
         start.setTextColor(0xFFFFFFFF);
         start.setStateListAnimator(null);
-        start.setBackground(pill);
+        GradientDrawable pillPressed = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{0xAAFFFFFF, 0x77FFFFFF});
+        pillPressed.setCornerRadius(28 * d);
+        pillPressed.setStroke((int) Math.max(1, d), 0xDDFFFFFF);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, pillPressed);
+        states.addState(new int[]{}, pill);
+        start.setBackground(states);
         start.setOnClickListener(v -> finishWelcome());
         Press.apply(start);
         card.addView(start, new LinearLayout.LayoutParams(
@@ -139,6 +148,7 @@ public class WelcomeActivity extends Activity {
         root.addView(card, lp);
 
         setContentView(root);
+        new Thread(() -> MigrationActivity.detect(getApplicationContext())).start();
     }
 
     private void finishWelcome() {

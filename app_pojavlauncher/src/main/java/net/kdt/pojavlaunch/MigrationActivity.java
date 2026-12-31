@@ -130,7 +130,15 @@ public class MigrationActivity extends Activity {
         } else {
             b.setTextColor(0xB3FFFFFF);
         }
-        b.setBackground(shape);
+        GradientDrawable shapePressed = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                filled ? new int[]{0xAAFFFFFF, 0x77FFFFFF} : new int[]{0x26FFFFFF, 0x26FFFFFF});
+        shapePressed.setCornerRadius(28 * d);
+        if (filled) shapePressed.setStroke((int) Math.max(1, d), 0xDDFFFFFF);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_pressed}, shapePressed);
+        states.addState(new int[]{}, shape);
+        b.setBackground(states);
         Press.apply(b);
         return b;
     }
@@ -138,6 +146,7 @@ public class MigrationActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(0xFF050B18));
         float d = getResources().getDisplayMetrics().density;
         Typeface bold = loadFont("inter_bold", Typeface.BOLD);
         Typeface regular = loadFont("inter_regular", Typeface.NORMAL);
